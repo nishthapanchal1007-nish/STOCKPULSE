@@ -1,0 +1,3 @@
+sku,product_name,quantity_sold,sales_date,warehouse,selling_price,transaction_id
+CONS-OVER-02,High Min Overstock Test,5,2026-12-20,Naroda,30.0,OVR-1
+CONS-OVER-02,High Min Overstock Test,5,2026-12-19,Naroda,30.0,OVR-2

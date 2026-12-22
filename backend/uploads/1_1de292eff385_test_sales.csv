@@ -1,0 +1,4 @@
+sku,product_name,quantity_sold,sales_date,warehouse,selling_price
+BEV-500-CL,Beverage 500 ml,19,2026-12-11,Naroda,34.0
+BEV-500-CL,Beverage 500 ml,19,2026-12-11,Naroda,34.0
+UNKNOWN-SKU,Mystery Item,5,2026-12-11,Naroda,10.0

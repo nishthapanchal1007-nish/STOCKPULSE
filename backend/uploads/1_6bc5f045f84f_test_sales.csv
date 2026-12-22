@@ -1,0 +1,4 @@
+sku,product_name,quantity_sold,sales_date,warehouse,selling_price
+BEV-500-CL,Beverage 500 ml,10,2026-12-11,Naroda,34.0
+BEV-500-CL,Beverage 500 ml,10,2026-12-11,Naroda,34.0
+UNKNOWN-RETRY-SKU,Retry Soda,5,2026-12-11,Naroda,20.0

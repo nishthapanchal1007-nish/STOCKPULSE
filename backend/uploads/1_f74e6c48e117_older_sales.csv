@@ -1,0 +1,4 @@
+sku,product_name,quantity_sold,sales_date,warehouse,selling_price,transaction_id
+BEV-500-CL,Beverage 500 ml,12,06/11/2026,Naroda,34.0, inv-101 
+BEV-200-BM,Buttermilk 200 ml,8,06/11/2026,Naroda,16.0,INV-101
+BEV-500-CL,Beverage 500 ml,12,06/11/2026,Naroda,34.0,102.0

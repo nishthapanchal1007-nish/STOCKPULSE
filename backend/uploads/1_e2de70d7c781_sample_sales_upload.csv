@@ -1,0 +1,5 @@
+sku,product_name,quantity_sold,sales_date,warehouse,selling_price
+BEV-500-CL,Beverage 500 ml,22,2026-12-10,Naroda,34.00
+SNK-200-GL,Glucose Biscuits 200 g,18,2026-12-10,Naroda,20.00
+SNK-070-ND,Instant Noodles 70 g,25,2026-12-10,Naroda,14.00
+STP-1L-SO,Sunflower Oil 1 L,9,2026-12-10,Naroda,145.00
