@@ -1,6 +1,9 @@
 from datetime import datetime, timedelta, timezone
 import hashlib
+<<<<<<< HEAD
 import hmac
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 import secrets
 from typing import Any
 
@@ -64,6 +67,7 @@ def generate_reset_token() -> tuple[str, str]:
 
 def hash_reset_token(raw_token: str) -> str:
     return hashlib.sha256(raw_token.encode("utf-8")).hexdigest()
+<<<<<<< HEAD
 
 
 def password_token_fingerprint(hashed_password: str) -> str:
@@ -73,3 +77,5 @@ def password_token_fingerprint(hashed_password: str) -> str:
         hashed_password.encode("utf-8"),
         hashlib.sha256,
     ).hexdigest()[:16]
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477

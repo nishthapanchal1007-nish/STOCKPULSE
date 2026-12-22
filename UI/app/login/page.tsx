@@ -30,8 +30,15 @@ export default function LoginPage() {
 
   // Register state
   const [fullName, setFullName] = useState('')
+<<<<<<< HEAD
   const [distributorName, setDistributorName] = useState('')
   const [locality, setLocality] = useState('Naroda')
+=======
+  const [role, setRole] = useState<'distributor' | 'warehouse_manager'>('distributor')
+  const [distributorName, setDistributorName] = useState('')
+  const [locality, setLocality] = useState('Naroda')
+  const [distributorId, setDistributorId] = useState('1')
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
   // Reset password state
   const [resetEmail, setResetEmail] = useState('')
@@ -78,9 +85,16 @@ export default function LoginPage() {
         email: email.trim(),
         password,
         full_name: fullName.trim(),
+<<<<<<< HEAD
         role: 'distributor',
         distributor_name: distributorName.trim() || undefined,
         locality,
+=======
+        role,
+        distributor_name: role === 'distributor' ? distributorName.trim() || undefined : undefined,
+        locality,
+        distributor_id: role === 'warehouse_manager' ? Number(distributorId) || 1 : undefined,
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
       })
       toast.success(`Account created for ${user.full_name}`)
       router.push('/dashboard')
@@ -205,7 +219,11 @@ export default function LoginPage() {
             <form onSubmit={handleRegister} className="flex flex-col gap-3.5">
               <div>
                 <h1 className="font-heading text-xl font-semibold text-foreground">Create distributor account</h1>
+<<<<<<< HEAD
                 <p className="mt-1 text-xs text-muted-foreground">Register a new isolated distributor workspace.</p>
+=======
+                <p className="mt-1 text-xs text-muted-foreground">Register a new distributor tenant or warehouse manager.</p>
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
               </div>
               <label className="flex flex-col gap-1 text-xs">
                 <span className="text-muted-foreground">Full name</span>
@@ -231,6 +249,7 @@ export default function LoginPage() {
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <label className="flex flex-col gap-1 text-xs">
+<<<<<<< HEAD
                   <span className="text-muted-foreground">Distributor business name</span>
                   <input
                     type="text"
@@ -239,6 +258,17 @@ export default function LoginPage() {
                     placeholder="e.g. Navrangpura Supply Co."
                     className="rounded-md border border-border bg-background/70 px-2.5 py-2 text-sm text-foreground focus:border-teal focus:outline-none"
                   />
+=======
+                  <span className="text-muted-foreground">Role</span>
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as 'distributor' | 'warehouse_manager')}
+                    className="rounded-md border border-border bg-background/70 px-2.5 py-2 text-sm text-foreground focus:border-teal focus:outline-none"
+                  >
+                    <option value="distributor">Distributor</option>
+                    <option value="warehouse_manager">Warehouse Manager</option>
+                  </select>
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
                 </label>
                 <label className="flex flex-col gap-1 text-xs">
                   <span className="text-muted-foreground">Locality</span>
@@ -250,6 +280,32 @@ export default function LoginPage() {
                   />
                 </label>
               </div>
+<<<<<<< HEAD
+=======
+              {role === 'distributor' ? (
+                <label className="flex flex-col gap-1 text-xs">
+                  <span className="text-muted-foreground">Distributor business name</span>
+                  <input
+                    type="text"
+                    value={distributorName}
+                    onChange={(e) => setDistributorName(e.target.value)}
+                    placeholder="e.g. Navrangpura Supply Co."
+                    className="rounded-md border border-border bg-background/70 px-3 py-2 text-sm text-foreground focus:border-teal focus:outline-none"
+                  />
+                </label>
+              ) : (
+                <label className="flex flex-col gap-1 text-xs">
+                  <span className="text-muted-foreground">Distributor ID</span>
+                  <input
+                    type="number"
+                    min={1}
+                    value={distributorId}
+                    onChange={(e) => setDistributorId(e.target.value)}
+                    className="rounded-md border border-border bg-background/70 px-3 py-2 text-sm text-foreground focus:border-teal focus:outline-none"
+                  />
+                </label>
+              )}
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
               <label className="flex flex-col gap-1 text-xs">
                 <span className="text-muted-foreground">Password (min 8 chars)</span>
                 <input

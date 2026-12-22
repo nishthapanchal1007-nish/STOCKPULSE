@@ -2,15 +2,22 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+<<<<<<< HEAD
 from app.core.deps import get_current_user, resolve_tenant_distributor_id, resolve_warehouse_scope
 from app.database.connection import get_db
 from app.database.models import Forecast, Product, User, Warehouse
+=======
+from app.core.deps import get_current_user, resolve_tenant_distributor_id
+from app.database.connection import get_db
+from app.database.models import Forecast, Product, User
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from app.ml.forecasting import generate_demand_forecast
 from app.schemas.analytics import ForecastOut, ForecastRequest
 
 router = APIRouter(prefix="/forecast", tags=["Forecasting"])
 
 
+<<<<<<< HEAD
 def _authorize_warehouse_manager_locality(
     db: Session,
     *,
@@ -36,6 +43,8 @@ def _authorize_warehouse_manager_locality(
         )
 
 
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 @router.post("/generate", response_model=ForecastOut)
 def generate_forecast(
     payload: ForecastRequest,
@@ -44,6 +53,7 @@ def generate_forecast(
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
+<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user, payload.warehouse_id)
     _authorize_warehouse_manager_locality(
         db,
@@ -51,12 +61,18 @@ def generate_forecast(
         tenant_id=tenant_id,
         locality=payload.locality,
     )
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     try:
         result = generate_demand_forecast(
             db,
             distributor_id=tenant_id,
             product_id=payload.product_id,
+<<<<<<< HEAD
             warehouse_id=scoped_warehouse_id,
+=======
+            warehouse_id=payload.warehouse_id,
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
             locality=payload.locality,
             horizon_days=payload.horizon_days,
             persist=True,
@@ -79,6 +95,7 @@ def get_or_generate_forecast(
     if horizon_days not in {7, 14, 30}:
         raise HTTPException(status_code=400, detail="horizon_days must be 7, 14, or 30.")
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
+<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user, warehouse_id)
     _authorize_warehouse_manager_locality(
         db,
@@ -86,15 +103,24 @@ def get_or_generate_forecast(
         tenant_id=tenant_id,
         locality=locality,
     )
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     try:
         result = generate_demand_forecast(
             db,
             distributor_id=tenant_id,
             product_id=product_id,
+<<<<<<< HEAD
             warehouse_id=scoped_warehouse_id,
             locality=locality,
             horizon_days=horizon_days,
             persist=False,
+=======
+            warehouse_id=warehouse_id,
+            locality=locality,
+            horizon_days=horizon_days,
+            persist=True,
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -110,14 +136,20 @@ def list_forecast_history(
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
+<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user)
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     stmt = (
         select(Forecast, Product)
         .join(Product, Forecast.product_id == Product.id)
         .where(Forecast.distributor_id == tenant_id)
     )
+<<<<<<< HEAD
     if scoped_warehouse_id is not None:
         stmt = stmt.where(Forecast.warehouse_id == scoped_warehouse_id)
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if product_id is not None:
         stmt = stmt.where(Forecast.product_id == product_id)
     rows = db.execute(stmt.order_by(Forecast.created_at.desc(), Forecast.id.desc()).limit(limit)).all()

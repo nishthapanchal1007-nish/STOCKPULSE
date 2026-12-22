@@ -1,6 +1,9 @@
 from typing import Any
 
+<<<<<<< HEAD
 from fastapi.encoders import jsonable_encoder
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from sqlalchemy.orm import Session
 
 from app.database.models import AuditLog, Notification
@@ -18,7 +21,10 @@ def log_audit(
     details: dict[str, Any] | None = None,
     ip_address: str | None = None,
 ) -> AuditLog:
+<<<<<<< HEAD
     encoded_details = jsonable_encoder(details) if details is not None else None
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     entry = AuditLog(
         distributor_id=distributor_id,
         user_id=user_id,
@@ -26,7 +32,11 @@ def log_audit(
         action=action,
         entity_type=entity_type,
         entity_id=str(entity_id),
+<<<<<<< HEAD
         details_json=encoded_details,
+=======
+        details_json=details,
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         ip_address=ip_address,
     )
     db.add(entry)

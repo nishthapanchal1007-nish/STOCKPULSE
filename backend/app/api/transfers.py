@@ -2,7 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
+<<<<<<< HEAD
 from app.core.deps import enforce_warehouse_scope, get_current_user, require_roles, resolve_warehouse_scope
+=======
+from app.core.deps import get_current_user, require_roles
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from app.database.connection import get_db
 from app.database.models import Distributor, StockTransferRequest, User, Warehouse
 from app.ml.redistribution import apply_transfer_decision, generate_redistribution_recommendations
@@ -65,6 +69,7 @@ def _authorize_transfer_participant(current_user: User, t: StockTransferRequest)
         )
 
 
+<<<<<<< HEAD
 def _authorize_source_distributor(current_user: User, t: StockTransferRequest) -> None:
     if current_user.role == "admin":
         return
@@ -88,6 +93,8 @@ def _has_valid_source_approval(db: Session, t: StockTransferRequest) -> bool:
     return False
 
 
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 @router.get("", response_model=list[TransferRecommendationOut])
 def list_transfers(
     status_filter: str | None = Query(default=None, alias="status"),
@@ -102,6 +109,7 @@ def list_transfers(
                 StockTransferRequest.destination_distributor_id == current_user.distributor_id,
             )
         )
+<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user)
     if scoped_warehouse_id is not None:
         stmt = stmt.where(
@@ -110,6 +118,8 @@ def list_transfers(
                 StockTransferRequest.destination_warehouse_id == scoped_warehouse_id,
             )
         )
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if status_filter and status_filter.lower() != "all":
         stmt = stmt.where(StockTransferRequest.status == status_filter.lower())
     rows = db.scalars(stmt.order_by(StockTransferRequest.created_at.desc(), StockTransferRequest.id.desc())).all()
@@ -118,11 +128,18 @@ def list_transfers(
 
 @router.post("/recommendations/generate", response_model=list[TransferRecommendationOut])
 def run_redistribution_optimizer(
+<<<<<<< HEAD
     current_user: User = Depends(require_roles("admin", "distributor")),
     db: Session = Depends(get_db),
 ):
     tenant_scope = None if current_user.role == "admin" else current_user.distributor_id
     created = generate_redistribution_recommendations(db, tenant_distributor_id=tenant_scope)
+=======
+    current_user: User = Depends(require_roles("admin", "distributor", "warehouse_manager")),
+    db: Session = Depends(get_db),
+):
+    created = generate_redistribution_recommendations(db)
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if current_user.role != "admin":
         created = [
             t
@@ -142,7 +159,11 @@ def approve_transfer(
     t = db.get(StockTransferRequest, transfer_id)
     if t is None:
         raise HTTPException(status_code=404, detail="Transfer request not found.")
+<<<<<<< HEAD
     _authorize_source_distributor(current_user, t)
+=======
+    _authorize_transfer_participant(current_user, t)
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     try:
         updated = apply_transfer_decision(
             db,
@@ -168,7 +189,11 @@ def reject_transfer(
     t = db.get(StockTransferRequest, transfer_id)
     if t is None:
         raise HTTPException(status_code=404, detail="Transfer request not found.")
+<<<<<<< HEAD
     _authorize_source_distributor(current_user, t)
+=======
+    _authorize_transfer_participant(current_user, t)
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     try:
         updated = apply_transfer_decision(
             db,
@@ -195,6 +220,7 @@ def complete_transfer(
     if t is None:
         raise HTTPException(status_code=404, detail="Transfer request not found.")
     _authorize_transfer_participant(current_user, t)
+<<<<<<< HEAD
     if current_user.role != "admin":
         has_source_approval = _has_valid_source_approval(db, t)
         is_intra_distributor = t.source_distributor_id == t.destination_distributor_id
@@ -219,6 +245,8 @@ def complete_transfer(
                     else t.destination_warehouse_id
                 )
                 enforce_warehouse_scope(current_user, relevant_wh)
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     try:
         updated = apply_transfer_decision(
             db,

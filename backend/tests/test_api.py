@@ -45,6 +45,7 @@ def client_and_session():
         os.remove(db_path)
 
 
+<<<<<<< HEAD
 _TOKEN_CACHE: dict[tuple[int, str, str], str] = {}
 
 
@@ -57,6 +58,12 @@ def _login(client: TestClient, email: str, password: str) -> str:
     token = res.json()["access_token"]
     _TOKEN_CACHE[key] = token
     return token
+=======
+def _login(client: TestClient, email: str, password: str) -> str:
+    res = client.post("/api/auth/login", json={"email": email, "password": password})
+    assert res.status_code == 200, res.text
+    return res.json()["access_token"]
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 
 def test_health(client_and_session):
@@ -84,7 +91,11 @@ def test_auth_register_reset_and_tenant_isolation(client_and_session):
     assert reg.status_code == 201, reg.text
     token_new = reg.json()["access_token"]
 
+<<<<<<< HEAD
     # Admin and warehouse_manager self-registration or joining existing distributor blocked
+=======
+    # Admin self-registration blocked
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     bad_reg = client.post(
         "/api/auth/register",
         json={
@@ -96,6 +107,7 @@ def test_auth_register_reset_and_tenant_isolation(client_and_session):
     )
     assert bad_reg.status_code == 403
 
+<<<<<<< HEAD
     bad_wh_reg = client.post(
         "/api/auth/register",
         json={
@@ -120,6 +132,8 @@ def test_auth_register_reset_and_tenant_isolation(client_and_session):
     )
     assert bad_join.status_code == 403
 
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     # Forgot + reset password flow
     forgot = client.post("/api/auth/forgot-password", json={"email": "new-dist@stockpulse.ai"})
     assert forgot.status_code == 200
@@ -129,7 +143,10 @@ def test_auth_register_reset_and_tenant_isolation(client_and_session):
         json={"token": reset_tok, "new_password": "UpdatedPassword456"},
     )
     assert reset.status_code == 200
+<<<<<<< HEAD
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {token_new}"}).status_code == 401
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     _login(client, "new-dist@stockpulse.ai", "UpdatedPassword456")
 
     # Tenant isolation: Distributor A cannot view Distributor B's private inventory or products
@@ -142,11 +159,16 @@ def test_auth_register_reset_and_tenant_isolation(client_and_session):
 
     # Warehouse manager scoped to assigned warehouse
     token_wh = _login(client, "wh-a@stockpulse.ai", "Demo@1234")
+<<<<<<< HEAD
     dist_inv_list = client.get("/api/inventory", headers={"Authorization": f"Bearer {token_a}"}).json()
     inv_list = client.get("/api/inventory", headers={"Authorization": f"Bearer {token_wh}"}).json()
     assert len(inv_list) >= 1
     assert all(i["locality"] == "Naroda" for i in inv_list)
     gota_item = next(i for i in dist_inv_list if i["locality"] == "Gota")
+=======
+    inv_list = client.get("/api/inventory", headers={"Authorization": f"Bearer {token_wh}"}).json()
+    gota_item = next(i for i in inv_list if i["locality"] == "Gota")
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     denied_adj = client.patch(
         f"/api/inventory/{gota_item['id']}/adjust",
         json={"movement_type": "inbound", "quantity": 10},
@@ -154,6 +176,7 @@ def test_auth_register_reset_and_tenant_isolation(client_and_session):
     )
     assert denied_adj.status_code == 403
 
+<<<<<<< HEAD
     denied_wh_edit = client.patch(
         f"/api/warehouses/{gota_item['warehouse_id']}",
         json={"name": "Hijacked Gota"},
@@ -210,6 +233,8 @@ def test_auth_register_reset_and_tenant_isolation(client_and_session):
     )
     assert bad_assign.status_code == 403
 
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     _ = token_new
 
 
@@ -232,6 +257,7 @@ def test_product_crud_and_negative_inventory_guard(client_and_session):
     assert created.status_code == 201, created.text
     prod_id = created.json()["id"]
 
+<<<<<<< HEAD
     # Warehouse manager cannot create products or alter distributor-wide product details/pricing
     token_wh = _login(client, "wh-a@stockpulse.ai", "Demo@1234")
     wh_headers = {"Authorization": f"Bearer {token_wh}"}
@@ -273,6 +299,8 @@ def test_product_crud_and_negative_inventory_guard(client_and_session):
     )
     assert update_log["details_json"] == {"unit_price": 27.5, "expiry_date": "2027-06-30"}
 
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     # Add inventory and verify negative reduction is blocked
     whs = client.get("/api/warehouses", headers=headers).json()
     inv_res = client.post(
@@ -311,6 +339,7 @@ def test_sales_csv_upload_and_duplicate_detection(client_and_session):
     client, _ = client_and_session
     token_a = _login(client, "dist-a@stockpulse.ai", "Demo@1234")
     headers = {"Authorization": f"Bearer {token_a}"}
+<<<<<<< HEAD
     token_b = _login(client, "dist-b@stockpulse.ai", "Demo@1234")
     headers_b = {"Authorization": f"Bearer {token_b}"}
 
@@ -329,11 +358,23 @@ def test_sales_csv_upload_and_duplicate_detection(client_and_session):
     )
     res = client.post(
         "/api/sales/upload?deduct_inventory=true",
+=======
+
+    csv_body = (
+        "sku,product_name,quantity_sold,sales_date,warehouse,selling_price\n"
+        "BEV-500-CL,Beverage 500 ml,19,2026-12-11,Naroda,34.0\n"
+        "BEV-500-CL,Beverage 500 ml,19,2026-12-11,Naroda,34.0\n"
+        "UNKNOWN-SKU,Mystery Item,5,2026-12-11,Naroda,10.0\n"
+    )
+    res = client.post(
+        "/api/sales/upload",
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         files={"file": ("test_sales.csv", io.BytesIO(csv_body.encode("utf-8")), "text/csv")},
         headers=headers,
     )
     assert res.status_code == 200, res.text
     data = res.json()
+<<<<<<< HEAD
     assert data["status"] == "partial"
     assert data["valid_rows"] == 2
     assert data["duplicate_rows"] == 0
@@ -502,6 +543,13 @@ def test_sales_csv_upload_and_duplicate_detection(client_and_session):
     assert recent_sales[0]["sales_date"] == "2026-11-06"
     assert recent_sales[0]["quantity_sold"] == 12
 
+=======
+    assert data["valid_rows"] == 1
+    assert data["duplicate_rows"] == 1
+    assert data["error_rows"] == 1
+    assert len(data["errors"]) == 1
+
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 def test_forecast_risks_simulation_and_transfer_workflow(client_and_session):
     client, TestingSession = client_and_session
@@ -510,11 +558,16 @@ def test_forecast_risks_simulation_and_transfer_workflow(client_and_session):
     headers_a = {"Authorization": f"Bearer {token_a}"}
     headers_b = {"Authorization": f"Bearer {token_b}"}
 
+<<<<<<< HEAD
     # 1. XGBoost forecast on seeded 35-day sales (with out-of-sample eval_metrics and no zero-collapse)
+=======
+    # 1. XGBoost forecast on seeded 35-day sales
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     prods_a = client.get("/api/products", headers=headers_a).json()
     bev_a = next(p for p in prods_a if p["sku"] == "BEV-500-CL")
     fc = client.get(f"/api/forecast?product_id={bev_a['id']}&horizon_days=14", headers=headers_a)
     assert fc.status_code == 200
+<<<<<<< HEAD
     fc_data = fc.json()
     assert fc_data["model_used"] == "xgboost"
     assert fc_data["is_demo_estimate"] is False
@@ -522,13 +575,21 @@ def test_forecast_risks_simulation_and_transfer_workflow(client_and_session):
     assert fc_data["eval_metrics"] is not None
     assert "mae" in fc_data["eval_metrics"]
     assert "rmse" in fc_data["eval_metrics"]
+=======
+    assert fc.json()["model_used"] == "xgboost"
+    assert fc.json()["is_demo_estimate"] is False
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
     # 2. Risk scan
     risks = client.post("/api/risks/scan", headers=headers_a)
     assert risks.status_code == 200
     assert len(risks.json()) > 0
 
+<<<<<<< HEAD
     # 3. Non-mutating what-if simulation (including supplier_delay preserving baseline_stock)
+=======
+    # 3. Non-mutating what-if simulation
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     inv_before = client.get("/api/inventory", headers=headers_a).json()
     bev_inv_before = next(i for i in inv_before if i["sku"] == "BEV-500-CL")["available_quantity"]
     sim = client.post(
@@ -542,6 +603,7 @@ def test_forecast_risks_simulation_and_transfer_workflow(client_and_session):
         },
         headers=headers_a,
     )
+<<<<<<< HEAD
     assert sim.status_code == 200, sim.text
     assert sim.json()["mutated_inventory"] is False
 
@@ -558,15 +620,25 @@ def test_forecast_risks_simulation_and_transfer_workflow(client_and_session):
     assert sim_delay.json()["projected_stock"] == sim_delay.json()["baseline_stock"]
     assert sim_delay.json()["projected_demand"] > sim_delay.json()["baseline_demand"]
 
+=======
+    assert sim.status_code == 200
+    assert sim.json()["mutated_inventory"] is False
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     inv_after_sim = client.get("/api/inventory", headers=headers_a).json()
     assert next(i for i in inv_after_sim if i["sku"] == "BEV-500-CL")["available_quantity"] == bev_inv_before
 
     # 4. Complete transfer workflow: Pending -> Approved -> Completed updates DB inventory
+<<<<<<< HEAD
     # Destination distributor cannot unilaterally approve, reject, or complete without source consent
     transfers = client.get("/api/transfers", headers=headers_a).json()
     bev_tr = next(t for t in transfers if t["sku"] == "BEV-500-CL" and t["status"] == "pending")
     qty = bev_tr["suggested_quantity"]
     assert bev_tr["estimated_purchase_avoided"] == round(qty * bev_a["cost_price"], 2)
+=======
+    transfers = client.get("/api/transfers", headers=headers_a).json()
+    bev_tr = next(t for t in transfers if t["sku"] == "BEV-500-CL" and t["status"] == "pending")
+    qty = bev_tr["suggested_quantity"]
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
     inv_b_before = next(
         i["available_quantity"]
@@ -574,6 +646,7 @@ def test_forecast_risks_simulation_and_transfer_workflow(client_and_session):
         if i["sku"] == "BEV-500-CL"
     )
 
+<<<<<<< HEAD
     dest_approve = client.post(
         f"/api/transfers/{bev_tr['id']}/approve",
         json={"reason": "Destination self-approval"},
@@ -640,6 +713,16 @@ def test_forecast_risks_simulation_and_transfer_workflow(client_and_session):
     )
     assert reapprove_after_complete.status_code == 400
 
+=======
+    approved = client.post(f"/api/transfers/{bev_tr['id']}/approve", json={"reason": "Approved for dispatch"}, headers=headers_b)
+    assert approved.status_code == 200
+    assert approved.json()["status"] == "approved"
+
+    completed = client.post(f"/api/transfers/{bev_tr['id']}/complete", json={"reason": "Delivered"}, headers=headers_a)
+    assert completed.status_code == 200
+    assert completed.json()["status"] == "completed"
+
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     inv_a_after = next(
         i["available_quantity"]
         for i in client.get("/api/inventory", headers=headers_a).json()
@@ -662,6 +745,7 @@ def test_forecast_risks_simulation_and_transfer_workflow(client_and_session):
     assert len(notifs.json()) > 0
     _ = TestingSession
     _ = Inventory
+<<<<<<< HEAD
 
 
 def test_warehouse_manager_read_scope_isolation(client_and_session):
@@ -3565,3 +3649,5 @@ def test_purchase_orders_and_warehouse_deactivation_issue9(client_and_session, m
     finally:
         if os.path.exists(mig_db_path):
             os.remove(mig_db_path)
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477

@@ -4,7 +4,11 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+<<<<<<< HEAD
 from app.core.deps import get_current_user, resolve_tenant_distributor_id, resolve_warehouse_scope
+=======
+from app.core.deps import get_current_user, resolve_tenant_distributor_id
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from app.database.connection import get_db
 from app.database.models import (
     Distributor,
@@ -18,8 +22,12 @@ from app.database.models import (
     Warehouse,
 )
 from app.database.models import User
+<<<<<<< HEAD
 from app.ml.forecasting import generate_demand_forecast, is_forecast_fresh
 from app.services.inventory_health import classify_inventory_status, load_30d_sales_velocity
+=======
+from app.ml.forecasting import generate_demand_forecast
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -33,12 +41,16 @@ def get_dashboard_summary(
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
+<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user)
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     dist = db.get(Distributor, tenant_id)
 
     total_products = db.scalar(
         select(func.count(Product.id)).where(Product.distributor_id == tenant_id, Product.is_active.is_(True))
     ) or 0
+<<<<<<< HEAD
     loc_clean = location.strip() if location else ""
     has_location_filter = bool(loc_clean and loc_clean.lower() != "all")
     wh_stmt = select(Warehouse).where(Warehouse.distributor_id == tenant_id, Warehouse.is_active.is_(True))
@@ -47,6 +59,11 @@ def get_dashboard_summary(
     if has_location_filter:
         wh_stmt = wh_stmt.where(Warehouse.locality.ilike(f"%{loc_clean}%"))
     warehouses = db.scalars(wh_stmt).all()
+=======
+    warehouses = db.scalars(
+        select(Warehouse).where(Warehouse.distributor_id == tenant_id, Warehouse.is_active.is_(True))
+    ).all()
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     total_warehouses = len(warehouses)
 
     inv_stmt = (
@@ -55,8 +72,11 @@ def get_dashboard_summary(
         .join(Warehouse, Inventory.warehouse_id == Warehouse.id)
         .where(Inventory.distributor_id == tenant_id, Product.is_active.is_(True), Warehouse.is_active.is_(True))
     )
+<<<<<<< HEAD
     if scoped_warehouse_id is not None:
         inv_stmt = inv_stmt.where(Inventory.warehouse_id == scoped_warehouse_id)
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if location and location.lower() != "all":
         inv_stmt = inv_stmt.where(Warehouse.locality.ilike(f"%{location}%"))
     if search:
@@ -69,6 +89,7 @@ def get_dashboard_summary(
 
     health_counts = {"healthy": 0, "excess": 0, "stockout": 0, "expiry": 0}
     today = date.today()
+<<<<<<< HEAD
     vel_map, _ = load_30d_sales_velocity(
         db,
         distributor_id=tenant_id,
@@ -98,6 +119,24 @@ def get_dashboard_summary(
         q = f"%{search.strip()}%"
         sales_stmt = sales_stmt.where(or_(Product.name.ilike(q), Product.sku.ilike(q)))
     sales_agg = db.execute(sales_stmt).one()
+=======
+    for inv, prod, _ in inv_rows:
+        exp = inv.expiry_date or prod.expiry_date
+        if exp is not None and (exp - today).days <= 45 and inv.available_quantity > 0:
+            health_counts["expiry"] += 1
+        elif inv.available_quantity <= inv.min_stock_level:
+            health_counts["stockout"] += 1
+        elif inv.available_quantity > inv.max_stock_level:
+            health_counts["excess"] += 1
+        else:
+            health_counts["healthy"] += 1
+
+    sales_agg = db.execute(
+        select(func.coalesce(func.sum(Sale.quantity_sold), 0), func.coalesce(func.sum(Sale.total_revenue), 0.0)).where(
+            Sale.distributor_id == tenant_id
+        )
+    ).one()
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     total_sales_units = int(sales_agg[0])
     total_sales_revenue = round(float(sales_agg[1]), 2)
 
@@ -105,6 +144,7 @@ def get_dashboard_summary(
         select(InventoryRisk, Product, Warehouse)
         .join(Product, InventoryRisk.product_id == Product.id)
         .join(Warehouse, InventoryRisk.warehouse_id == Warehouse.id)
+<<<<<<< HEAD
         .where(
             InventoryRisk.distributor_id == tenant_id,
             InventoryRisk.is_resolved.is_(False),
@@ -114,6 +154,10 @@ def get_dashboard_summary(
     )
     if scoped_warehouse_id is not None:
         risk_stmt = risk_stmt.where(InventoryRisk.warehouse_id == scoped_warehouse_id)
+=======
+        .where(InventoryRisk.distributor_id == tenant_id, InventoryRisk.is_resolved.is_(False))
+    )
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if location and location.lower() != "all":
         risk_stmt = risk_stmt.where(Warehouse.locality.ilike(f"%{location}%"))
     if search:
@@ -121,6 +165,7 @@ def get_dashboard_summary(
         risk_stmt = risk_stmt.where(or_(Product.name.ilike(q), Product.sku.ilike(q)))
     risk_rows = db.execute(risk_stmt).all()
 
+<<<<<<< HEAD
     stockout_items = {(r.warehouse_id, r.product_id) for r, _, _ in risk_rows if r.risk_category == "stockout"}
     overstock_items = {(r.warehouse_id, r.product_id) for r, _, _ in risk_rows if r.risk_category == "overstock"}
     expiry_items = {(r.warehouse_id, r.product_id) for r, _, _ in risk_rows if r.risk_category == "expiry"}
@@ -169,10 +214,32 @@ def get_dashboard_summary(
     )
 
     mov_stmt = (
+=======
+    stockout_alerts = sum(1 for r, _, _ in risk_rows if r.risk_category == "stockout")
+    overstock_alerts = sum(1 for r, _, _ in risk_rows if r.risk_category == "overstock")
+    expiry_alerts = sum(1 for r, _, _ in risk_rows if r.risk_category == "expiry")
+    dead_stock_alerts = sum(1 for r, _, _ in risk_rows if r.risk_category == "dead_stock")
+
+    transfers = db.scalars(
+        select(StockTransferRequest).where(
+            or_(
+                StockTransferRequest.source_distributor_id == tenant_id,
+                StockTransferRequest.destination_distributor_id == tenant_id,
+            )
+        )
+    ).all()
+    pending_transfers = [t for t in transfers if t.status == "pending"]
+    approved_or_completed_savings = round(
+        sum(t.net_savings for t in transfers if t.status in {"approved", "completed", "pending"}), 2
+    )
+
+    recent_movements = db.execute(
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         select(InventoryMovement, Product.name, Warehouse.name)
         .join(Product, InventoryMovement.product_id == Product.id)
         .join(Warehouse, InventoryMovement.warehouse_id == Warehouse.id)
         .where(InventoryMovement.distributor_id == tenant_id)
+<<<<<<< HEAD
     )
     if scoped_warehouse_id is not None:
         mov_stmt = mov_stmt.where(InventoryMovement.warehouse_id == scoped_warehouse_id)
@@ -280,6 +347,33 @@ def get_dashboard_summary(
                 )
             except ValueError:
                 primary_forecast = None
+=======
+        .order_by(InventoryMovement.created_at.desc(), InventoryMovement.id.desc())
+        .limit(10)
+    ).all()
+
+    latest_forecasts = db.scalars(
+        select(Forecast)
+        .where(Forecast.distributor_id == tenant_id)
+        .order_by(Forecast.created_at.desc(), Forecast.id.desc())
+        .limit(5)
+    ).all()
+
+    # Ensure primary forecast chart data is always available
+    primary_forecast = None
+    first_product = db.scalar(
+        select(Product).where(Product.distributor_id == tenant_id, Product.is_active.is_(True)).order_by(Product.id.asc())
+    )
+    if first_product is not None:
+        primary_forecast = generate_demand_forecast(
+            db,
+            distributor_id=tenant_id,
+            product_id=first_product.id,
+            locality=location if location and location.lower() != "all" else None,
+            horizon_days=14,
+            persist=False,
+        )
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
     return {
         "distributor": {
@@ -300,10 +394,15 @@ def get_dashboard_summary(
             "overstock_alerts": overstock_alerts,
             "expiry_alerts": expiry_alerts,
             "dead_stock_alerts": dead_stock_alerts,
+<<<<<<< HEAD
             "total_risk_items": total_risk_items,
             "pending_transfer_approvals": len(pending_transfers),
             "transfer_savings_potential": realized_savings,
             "pending_transfer_savings": pending_savings,
+=======
+            "pending_transfer_approvals": len(pending_transfers),
+            "transfer_savings_potential": approved_or_completed_savings,
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         },
         "inventory_health": health_counts,
         "primary_forecast": primary_forecast,

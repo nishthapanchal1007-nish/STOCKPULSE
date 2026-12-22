@@ -69,7 +69,10 @@ class ForecastOut(BaseModel):
     trend_pct: float
     stockout_date: str | None
     notes: str | None = None
+<<<<<<< HEAD
     eval_metrics: dict[str, Any] | None = None
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     points: list[ForecastPointOut]
     drivers: list[dict[str, Any]]
     created_at: datetime | None = None
@@ -148,7 +151,11 @@ class TransferDecisionRequest(BaseModel):
 class SimulationRequest(BaseModel):
     product_id: int
     warehouse_id: int | None = None
+<<<<<<< HEAD
     scenario_type: Literal["transfer", "demand_surge", "reorder", "transport_cost", "supplier_delay", "stockout_transfer"] = "transfer"
+=======
+    scenario_type: Literal["transfer", "demand_surge", "reorder", "transport_cost", "supplier_delay"] = "transfer"
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     transfer_units: int = Field(default=0, ge=0, le=100_000)
     demand_change_pct: float = Field(default=0.0, ge=-80.0, le=300.0)
     reorder_units: int = Field(default=0, ge=0, le=100_000)

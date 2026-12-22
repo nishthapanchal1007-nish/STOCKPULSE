@@ -1,17 +1,26 @@
+<<<<<<< HEAD
 from datetime import date, datetime, timedelta, timezone
+=======
+from datetime import date, timedelta
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 import math
 from typing import Any
 
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import Ridge
+<<<<<<< HEAD
 from sqlalchemy import delete, func, or_, select
+=======
+from sqlalchemy import select
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from sqlalchemy.orm import Session
 from xgboost import XGBRegressor
 
 from app.database.models import Forecast, Inventory, Product, Sale, Warehouse
 
 
+<<<<<<< HEAD
 def _calendar_features(
     d: date,
     roll3: float,
@@ -20,11 +29,15 @@ def _calendar_features(
     lag1: float,
     lag7: float,
 ) -> list[float]:
+=======
+def _calendar_features(d: date, idx: int, roll7: float, roll14: float, lag1: float, lag7: float) -> list[float]:
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     dow = d.weekday()
     is_weekend = 1.0 if dow >= 5 else 0.0
     sin_w = math.sin(2 * math.pi * dow / 7.0)
     cos_w = math.cos(2 * math.pi * dow / 7.0)
     dom_sin = math.sin(2 * math.pi * d.day / 30.0)
+<<<<<<< HEAD
     dom_cos = math.cos(2 * math.pi * d.day / 30.0)
     return [is_weekend, sin_w, cos_w, dom_sin, dom_cos, roll3, roll7, roll14, lag1, lag7]
 
@@ -61,6 +74,9 @@ def _compute_eval_metrics(y_true: np.ndarray, y_pred: np.ndarray) -> dict[str, A
         "wape": round(wape, 3),
         "validation_days": int(len(y_true)),
     }
+=======
+    return [float(idx), is_weekend, sin_w, cos_w, dom_sin, roll7, roll14, lag1, lag7]
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 
 def generate_demand_forecast(
@@ -80,6 +96,7 @@ def generate_demand_forecast(
         raise ValueError("Product not found for this distributor.")
 
     target_warehouses = db.scalars(
+<<<<<<< HEAD
         select(Warehouse)
         .where(Warehouse.distributor_id == distributor_id, Warehouse.is_active.is_(True))
         .order_by(Warehouse.id.asc())
@@ -112,24 +129,52 @@ def generate_demand_forecast(
         resolved_locality = target_warehouses[0].locality if len(distinct_localities) == 1 else "All Localities"
 
     wh_ids = [w.id for w in target_warehouses]
+=======
+        select(Warehouse).where(Warehouse.distributor_id == distributor_id, Warehouse.is_active.is_(True))
+    ).all()
+    if warehouse_id is not None:
+        target_warehouses = [w for w in target_warehouses if w.id == warehouse_id]
+    elif locality:
+        matched = [w for w in target_warehouses if w.locality.lower() == locality.lower()]
+        if matched:
+            target_warehouses = matched
+
+    wh_ids = [w.id for w in target_warehouses]
+    resolved_locality = locality or (target_warehouses[0].locality if target_warehouses else "Ahmedabad")
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
     inv_stmt = select(Inventory).where(
         Inventory.distributor_id == distributor_id,
         Inventory.product_id == product_id,
+<<<<<<< HEAD
         Inventory.warehouse_id.in_(wh_ids),
     )
+=======
+    )
+    if wh_ids:
+        inv_stmt = inv_stmt.where(Inventory.warehouse_id.in_(wh_ids))
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     inv_rows = db.scalars(inv_stmt).all()
     current_stock = sum(i.available_quantity for i in inv_rows)
 
     sales_stmt = select(Sale).where(
         Sale.distributor_id == distributor_id,
         Sale.product_id == product_id,
+<<<<<<< HEAD
         Sale.warehouse_id.in_(wh_ids),
     )
     sales_rows = db.scalars(sales_stmt.order_by(Sale.sales_date.asc())).all()
 
     today = date.today()
     eval_metrics: dict[str, Any] | None = None
+=======
+    )
+    if wh_ids:
+        sales_stmt = sales_stmt.where(Sale.warehouse_id.in_(wh_ids))
+    sales_rows = db.scalars(sales_stmt.order_by(Sale.sales_date.asc())).all()
+
+    today = date.today()
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
     if not sales_rows:
         # Honest fallback when zero historical sales exist
@@ -149,7 +194,11 @@ def generate_demand_forecast(
         )
         daily_df = raw_df.groupby("ds", as_index=False)["y"].sum().sort_values("ds")
         start_d = daily_df["ds"].min()
+<<<<<<< HEAD
         end_d = daily_df["ds"].max()
+=======
+        end_d = max(daily_df["ds"].max(), today - timedelta(days=1))
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         full_idx = pd.date_range(start=start_d, end=end_d, freq="D")
         series = (
             daily_df.set_index(pd.to_datetime(daily_df["ds"]))["y"]
@@ -160,28 +209,40 @@ def generate_demand_forecast(
         hist_dates = [d.date() for d in series.index[-28:]]
         hist_vals = [float(v) for v in series.values[-28:]]
 
+<<<<<<< HEAD
         stale_days = (today - end_d).days
         note_parts: list[str] = []
         if stale_days > 2:
             note_parts.append(f"Latest recorded sale is {end_d.isoformat()} ({stale_days}d ago); forecast starts from last recorded sales day.")
 
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         if history_days_count < 7 or non_zero_days < 3:
             avg_daily = float(series[series > 0].mean()) if non_zero_days > 0 else 8.0
             is_demo_estimate = True
             model_used = "demo_insufficient_data"
+<<<<<<< HEAD
             note_parts.append(f"Only {non_zero_days} active sales day(s) available; at least 7 days are recommended for ML forecasting.")
             notes = " ".join(note_parts) if note_parts else None
+=======
+            notes = f"Only {non_zero_days} active sales day(s) available; at least 7 days are recommended for ML forecasting."
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
             pred_vals = [max(0.0, avg_daily) for _ in range(horizon_days)]
             residual_std = max(2.0, avg_daily * 0.28)
             confidence = 0.58
         else:
             is_demo_estimate = False
+<<<<<<< HEAD
             notes = " ".join(note_parts) if note_parts else None
+=======
+            notes = None
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
             vals = series.values.astype(float)
             dates = [d.date() for d in series.index]
 
             X_rows: list[list[float]] = []
             y_rows: list[float] = []
+<<<<<<< HEAD
             # Start at idx=1 using strictly past values vals[:idx] to avoid target leakage
             for idx in range(1, len(vals)):
                 w3 = vals[max(0, idx - 3):idx]
@@ -193,11 +254,22 @@ def generate_demand_forecast(
                 lag1 = float(vals[idx - 1])
                 lag7 = float(vals[idx - 7]) if idx >= 7 else roll7
                 X_rows.append(_calendar_features(dates[idx], roll3, roll7, roll14, lag1, lag7))
+=======
+            for idx in range(len(vals)):
+                w7 = vals[max(0, idx - 7):idx]
+                w14 = vals[max(0, idx - 14):idx]
+                roll7 = float(np.mean(w7)) if len(w7) > 0 else float(np.mean(vals[: idx + 1]))
+                roll14 = float(np.mean(w14)) if len(w14) > 0 else roll7
+                lag1 = float(vals[idx - 1]) if idx >= 1 else roll7
+                lag7 = float(vals[idx - 7]) if idx >= 7 else roll7
+                X_rows.append(_calendar_features(dates[idx], idx, roll7, roll14, lag1, lag7))
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
                 y_rows.append(float(vals[idx]))
 
             X = np.array(X_rows, dtype=float)
             y = np.array(y_rows, dtype=float)
 
+<<<<<<< HEAD
             # Out-of-sample walk-forward holdout validation on recent window
             val_len = min(7, max(3, len(X) // 5))
             if len(X) > val_len + 5:
@@ -238,20 +310,57 @@ def generate_demand_forecast(
 
             rolling_buf = list(vals)
             recent_anchor = float(np.mean(vals[-7:]))
+=======
+            if history_days_count >= 21:
+                model_used = "xgboost"
+                model = XGBRegressor(
+                    n_estimators=90,
+                    max_depth=3,
+                    learning_rate=0.08,
+                    subsample=0.9,
+                    colsample_bytree=0.9,
+                    random_state=42,
+                    objective="reg:squarederror",
+                )
+                model.fit(X, y)
+                preds_in = model.predict(X)
+            else:
+                model_used = "ridge_baseline"
+                model = Ridge(alpha=1.5)
+                model.fit(X, y)
+                preds_in = model.predict(X)
+
+            residuals = y - preds_in
+            residual_std = max(2.0, float(np.std(residuals)))
+            mae = float(np.mean(np.abs(residuals)))
+            mean_y = max(1.0, float(np.mean(y)))
+            confidence = round(max(0.62, min(0.95, 1.0 - (mae / (mean_y * 2.5)) - horizon_days * 0.002)), 2)
+
+            rolling_buf = list(vals)
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
             pred_vals = []
             last_date = dates[-1]
             for step in range(1, horizon_days + 1):
                 fd = last_date + timedelta(days=step)
+<<<<<<< HEAD
                 roll3 = float(np.mean(rolling_buf[-3:]))
+=======
+                idx = len(rolling_buf)
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
                 roll7 = float(np.mean(rolling_buf[-7:]))
                 roll14 = float(np.mean(rolling_buf[-14:]))
                 lag1 = float(rolling_buf[-1])
                 lag7 = float(rolling_buf[-7]) if len(rolling_buf) >= 7 else roll7
+<<<<<<< HEAD
                 feats = np.array([_calendar_features(fd, roll3, roll7, roll14, lag1, lag7)], dtype=float)
                 yhat = max(0.0, float(model.predict(feats)[0]))
                 # Damp recursive drift on shorter histories
                 if history_days_count < 45:
                     yhat = 0.75 * yhat + 0.25 * recent_anchor
+=======
+                feats = np.array([_calendar_features(fd, idx, roll7, roll14, lag1, lag7)], dtype=float)
+                yhat = max(0.0, float(model.predict(feats)[0]))
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
                 pred_vals.append(yhat)
                 rolling_buf.append(yhat)
 
@@ -380,11 +489,15 @@ def generate_demand_forecast(
         "trend_pct": trend_pct,
         "stockout_date": stockout_date,
         "notes": notes,
+<<<<<<< HEAD
         "eval_metrics": eval_metrics,
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         "points": points,
         "drivers": drivers,
         "created_at": forecast_record.created_at if forecast_record else None,
     }
+<<<<<<< HEAD
 
 
 def invalidate_forecasts(
@@ -472,3 +585,5 @@ def is_forecast_fresh(
         return False
 
     return True
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477

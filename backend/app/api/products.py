@@ -5,8 +5,11 @@ from sqlalchemy.orm import Session
 from app.core.deps import get_current_user, require_roles, resolve_tenant_distributor_id
 from app.database.connection import get_db
 from app.database.models import Product, User
+<<<<<<< HEAD
 from app.ml.forecasting import invalidate_forecasts
 from app.ml.risk_detector import refresh_inventory_risks
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from app.schemas.inventory import ProductCreate, ProductOut, ProductUpdate
 from app.services.audit import log_audit
 
@@ -35,7 +38,11 @@ def list_products(
 def create_product(
     payload: ProductCreate,
     distributor_id: int | None = Query(default=None),
+<<<<<<< HEAD
     current_user: User = Depends(require_roles("admin", "distributor")),
+=======
+    current_user: User = Depends(require_roles("admin", "distributor", "warehouse_manager")),
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
@@ -66,11 +73,15 @@ def create_product(
         user_email=current_user.email,
         details={"sku": product.sku, "name": product.name},
     )
+<<<<<<< HEAD
     try:
         db.commit()
     except Exception:
         db.rollback()
         raise
+=======
+    db.commit()
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     db.refresh(product)
     return product
 
@@ -92,7 +103,11 @@ def get_product(
 def update_product(
     product_id: int,
     payload: ProductUpdate,
+<<<<<<< HEAD
     current_user: User = Depends(require_roles("admin", "distributor")),
+=======
+    current_user: User = Depends(require_roles("admin", "distributor", "warehouse_manager")),
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     db: Session = Depends(get_db),
 ):
     product = db.get(Product, product_id)
@@ -100,7 +115,10 @@ def update_product(
         raise HTTPException(status_code=404, detail="Product not found.")
     resolve_tenant_distributor_id(current_user, product.distributor_id)
 
+<<<<<<< HEAD
     prev_expiry = product.expiry_date
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     updates = payload.model_dump(exclude_unset=True)
     if "sku" in updates and updates["sku"]:
         updates["sku"] = updates["sku"].strip().upper()
@@ -117,6 +135,7 @@ def update_product(
         user_email=current_user.email,
         details=updates,
     )
+<<<<<<< HEAD
     try:
         db.commit()
     except Exception:
@@ -124,6 +143,9 @@ def update_product(
         raise
     if "expiry_date" in updates and product.expiry_date != prev_expiry:
         refresh_inventory_risks(db, distributor_id=product.distributor_id, notify=False)
+=======
+    db.commit()
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     db.refresh(product)
     return product
 
@@ -140,7 +162,10 @@ def delete_product(
     resolve_tenant_distributor_id(current_user, product.distributor_id)
 
     product.is_active = False
+<<<<<<< HEAD
     invalidate_forecasts(db, distributor_id=product.distributor_id, product_id=product.id)
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     log_audit(
         db,
         action="product.delete",

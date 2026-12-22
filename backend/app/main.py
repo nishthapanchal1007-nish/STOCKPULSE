@@ -12,7 +12,10 @@ from app.api import (
     inventory,
     notifications,
     products,
+<<<<<<< HEAD
     purchase_orders,
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     risks,
     sales,
     simulations,
@@ -61,7 +64,10 @@ api_router.include_router(distributors.router)
 api_router.include_router(warehouses.router)
 api_router.include_router(products.router)
 api_router.include_router(inventory.router)
+<<<<<<< HEAD
 api_router.include_router(purchase_orders.router)
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 api_router.include_router(sales.router)
 api_router.include_router(forecast.router)
 api_router.include_router(risks.router)

@@ -95,9 +95,12 @@ class User(Base):
 
 class Warehouse(Base):
     __tablename__ = "warehouses"
+<<<<<<< HEAD
     __table_args__ = (
         CheckConstraint("capacity_units > 0", name="ck_warehouse_capacity_positive"),
     )
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     code: Mapped[str] = mapped_column(String(48), unique=True, nullable=False, index=True)
@@ -150,7 +153,10 @@ class Inventory(Base):
         CheckConstraint("reserved_quantity >= 0", name="ck_inv_reserved_nonneg"),
         CheckConstraint("min_stock_level >= 0", name="ck_inv_min_nonneg"),
         CheckConstraint("max_stock_level >= 0", name="ck_inv_max_nonneg"),
+<<<<<<< HEAD
         CheckConstraint("min_stock_level <= max_stock_level", name="ck_inv_min_le_max"),
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         Index("ix_inventory_dist_wh", "distributor_id", "warehouse_id"),
     )
 
@@ -354,6 +360,7 @@ class AuditLog(Base):
     details_json: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     ip_address: Mapped[str | None] = mapped_column(String(64), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False, index=True)
+<<<<<<< HEAD
 
 
 class PurchaseOrder(Base):
@@ -386,3 +393,5 @@ class PurchaseOrder(Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False)
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477

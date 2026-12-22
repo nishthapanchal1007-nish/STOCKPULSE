@@ -1,6 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+<<<<<<< HEAD
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -24,6 +25,16 @@ from app.ml.forecasting import invalidate_forecasts
 from app.ml.risk_detector import refresh_inventory_risks
 from app.schemas.network import WarehouseCreate, WarehouseOut, WarehouseUpdate
 from app.services.audit import create_notification, log_audit
+=======
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from app.core.deps import get_current_user, require_roles, resolve_tenant_distributor_id
+from app.database.connection import get_db
+from app.database.models import Inventory, User, Warehouse
+from app.schemas.network import WarehouseCreate, WarehouseOut, WarehouseUpdate
+from app.services.audit import log_audit
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 router = APIRouter(prefix="/warehouses", tags=["Warehouses"])
 
@@ -55,17 +66,24 @@ def _to_warehouse_out(db: Session, wh: Warehouse) -> WarehouseOut:
 def list_warehouses(
     distributor_id: int | None = Query(default=None),
     locality: str | None = Query(default=None),
+<<<<<<< HEAD
     include_inactive: bool = Query(default=False),
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
+<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user)
     stmt = select(Warehouse).where(Warehouse.distributor_id == tenant_id)
     if not include_inactive:
         stmt = stmt.where(Warehouse.is_active.is_(True))
     if scoped_warehouse_id is not None:
         stmt = stmt.where(Warehouse.id == scoped_warehouse_id)
+=======
+    stmt = select(Warehouse).where(Warehouse.distributor_id == tenant_id, Warehouse.is_active.is_(True))
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if locality and locality.lower() != "all":
         stmt = stmt.where(Warehouse.locality.ilike(f"%{locality}%"))
     rows = db.scalars(stmt.order_by(Warehouse.id.asc())).all()
@@ -124,6 +142,7 @@ def update_warehouse(
     if wh is None:
         raise HTTPException(status_code=404, detail="Warehouse not found.")
     resolve_tenant_distributor_id(current_user, wh.distributor_id)
+<<<<<<< HEAD
     enforce_warehouse_scope(current_user, wh.id)
 
     updates = payload.model_dump(exclude_unset=True)
@@ -243,5 +262,25 @@ def update_warehouse(
 
     if reactivating:
         refresh_inventory_risks(db, distributor_id=wh.distributor_id, warehouse_id=wh.id, notify=False)
+=======
+
+    updates = payload.model_dump(exclude_unset=True)
+    for field, val in updates.items():
+        setattr(wh, field, val)
+    if "latitude" in updates or "longitude" in updates:
+        wh.location_geom = (wh.latitude, wh.longitude)
+
+    log_audit(
+        db,
+        action="warehouse.update",
+        entity_type="warehouse",
+        entity_id=wh.id,
+        distributor_id=wh.distributor_id,
+        user_id=current_user.id,
+        user_email=current_user.email,
+        details=updates,
+    )
+    db.commit()
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     db.refresh(wh)
     return _to_warehouse_out(db, wh)

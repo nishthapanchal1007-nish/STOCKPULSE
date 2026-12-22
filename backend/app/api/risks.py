@@ -2,7 +2,11 @@ from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+<<<<<<< HEAD
 from app.core.deps import get_current_user, resolve_tenant_distributor_id, resolve_warehouse_scope
+=======
+from app.core.deps import get_current_user, resolve_tenant_distributor_id
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from app.database.connection import get_db
 from app.database.models import InventoryRisk, Product, User, Warehouse
 from app.ml.risk_detector import refresh_inventory_risks
@@ -38,17 +42,24 @@ def _serialize_risk(r: InventoryRisk, prod: Product, wh: Warehouse) -> RiskOut:
 def list_risks(
     category: str | None = Query(default=None),
     location: str | None = Query(default=None),
+<<<<<<< HEAD
     warehouse_id: int | None = Query(default=None),
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     distributor_id: int | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
+<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user, warehouse_id)
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     stmt = (
         select(InventoryRisk, Product, Warehouse)
         .join(Product, InventoryRisk.product_id == Product.id)
         .join(Warehouse, InventoryRisk.warehouse_id == Warehouse.id)
+<<<<<<< HEAD
         .where(
             InventoryRisk.distributor_id == tenant_id,
             InventoryRisk.is_resolved.is_(False),
@@ -58,6 +69,10 @@ def list_risks(
     )
     if scoped_warehouse_id is not None:
         stmt = stmt.where(InventoryRisk.warehouse_id == scoped_warehouse_id)
+=======
+        .where(InventoryRisk.distributor_id == tenant_id, InventoryRisk.is_resolved.is_(False))
+    )
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if category and category.lower() != "all":
         stmt = stmt.where(InventoryRisk.risk_category == category.lower())
     if location and location.lower() != "all":
@@ -69,12 +84,16 @@ def list_risks(
 
 @router.post("/scan", response_model=list[RiskOut])
 def scan_inventory_risks(
+<<<<<<< HEAD
     warehouse_id: int | None = Query(default=None),
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     distributor_id: int | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
+<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user, warehouse_id)
     is_wh_manager = current_user.role == "warehouse_manager"
     risks = refresh_inventory_risks(
@@ -99,4 +118,16 @@ def scan_inventory_risks(
     if scoped_warehouse_id is not None:
         stmt = stmt.where(InventoryRisk.warehouse_id == scoped_warehouse_id)
     rows = db.execute(stmt.order_by(InventoryRisk.estimated_financial_impact.desc())).all()
+=======
+    risks = refresh_inventory_risks(db, distributor_id=tenant_id)
+    if not risks:
+        return []
+    rows = db.execute(
+        select(InventoryRisk, Product, Warehouse)
+        .join(Product, InventoryRisk.product_id == Product.id)
+        .join(Warehouse, InventoryRisk.warehouse_id == Warehouse.id)
+        .where(InventoryRisk.distributor_id == tenant_id, InventoryRisk.is_resolved.is_(False))
+        .order_by(InventoryRisk.estimated_financial_impact.desc())
+    ).all()
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     return [_serialize_risk(r, prod, wh) for r, prod, wh in rows]

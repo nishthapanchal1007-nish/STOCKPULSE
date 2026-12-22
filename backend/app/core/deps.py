@@ -1,4 +1,7 @@
+<<<<<<< HEAD
 import secrets
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from typing import Callable
 
 from fastapi import Depends, HTTPException, Request, status
@@ -7,7 +10,11 @@ from slowapi import Limiter
 from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
 
+<<<<<<< HEAD
 from app.core.security import decode_access_token, password_token_fingerprint
+=======
+from app.core.security import decode_access_token
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from app.database.connection import get_db
 from app.database.models import User
 
@@ -38,6 +45,7 @@ def get_current_user(
     user = db.get(User, int(user_id))
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User account is inactive or missing.")
+<<<<<<< HEAD
     token_pv = payload.get("pv")
     if token_pv is not None and not secrets.compare_digest(
         str(token_pv), password_token_fingerprint(user.hashed_password)
@@ -47,6 +55,8 @@ def get_current_user(
             detail="Authentication token has been invalidated. Please log in again.",
             headers={"WWW-Authenticate": "Bearer"},
         )
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     return user
 
 
@@ -62,11 +72,14 @@ def get_optional_user(
     user = db.get(User, int(payload["sub"]))
     if user is None or not user.is_active:
         return None
+<<<<<<< HEAD
     token_pv = payload.get("pv")
     if token_pv is not None and not secrets.compare_digest(
         str(token_pv), password_token_fingerprint(user.hashed_password)
     ):
         return None
+=======
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     return user
 
 
@@ -108,6 +121,7 @@ def resolve_tenant_distributor_id(current_user: User, requested_distributor_id: 
     return current_user.distributor_id
 
 
+<<<<<<< HEAD
 def resolve_warehouse_scope(
     current_user: User,
     requested_warehouse_id: int | None = None,
@@ -130,6 +144,15 @@ def resolve_warehouse_scope(
 
 def enforce_warehouse_scope(current_user: User, warehouse_id: int) -> None:
     resolve_warehouse_scope(current_user, warehouse_id)
+=======
+def enforce_warehouse_scope(current_user: User, warehouse_id: int) -> None:
+    if current_user.role == "warehouse_manager" and current_user.assigned_warehouse_id is not None:
+        if current_user.assigned_warehouse_id != warehouse_id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Warehouse manager is restricted to their assigned warehouse.",
+            )
+>>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 
 def client_ip(request: Request) -> str:
