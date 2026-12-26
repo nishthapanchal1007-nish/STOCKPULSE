@@ -1,8 +1,4 @@
-<<<<<<< HEAD
 from datetime import date, datetime, timedelta, timezone
-=======
-from datetime import date, timedelta
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 import uuid
 
 from ortools.graph.python import min_cost_flow
@@ -19,7 +15,6 @@ from app.database.models import (
     TransferApproval,
     Warehouse,
 )
-<<<<<<< HEAD
 from app.ml.forecasting import invalidate_forecasts
 from app.ml.risk_detector import refresh_inventory_risks
 from app.services.audit import create_notification, log_audit
@@ -46,25 +41,14 @@ def generate_redistribution_recommendations(
     *,
     tenant_distributor_id: int | None = None,
 ) -> list[StockTransferRequest]:
-=======
-from app.services.audit import create_notification, log_audit
-from app.utils.geo import haversine_km
-
-
-def generate_redistribution_recommendations(db: Session) -> list[StockTransferRequest]:
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     """
     Uses Google OR-Tools SimpleMinCostFlow across participating distributors
     (explicitly opted-in via share_excess_stock & share_for_transfer)
     to match excess stock with shortages without exposing private data or auto-transferring.
     """
-<<<<<<< HEAD
     today = date.today()
     cutoff_30 = today - timedelta(days=30)
     rejected_cutoff = datetime.now(timezone.utc) - timedelta(days=7)
-=======
-    cutoff_30 = date.today() - timedelta(days=30)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
     rows = db.execute(
         select(Inventory, Product, Warehouse, Distributor)
@@ -87,7 +71,7 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
     ).all()
     vel_map = {(wh_id, p_id): float(qty) / 30.0 for wh_id, p_id, qty in sales_rows}
 
-<<<<<<< HEAD
+    # Existing active pending/approved transfers to avoid duplicate identical recommendations and over-committing stock
     active_transfers = db.scalars(
         select(StockTransferRequest).where(StockTransferRequest.status.in_(["pending", "approved"]))
     ).all()
@@ -105,23 +89,15 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
         )
 
     rejected_pairs = set(
-=======
-    # Existing active pending/approved transfers to avoid duplicate identical recommendations
-    active_pairs = set(
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         db.execute(
             select(
                 StockTransferRequest.source_warehouse_id,
                 StockTransferRequest.destination_warehouse_id,
                 StockTransferRequest.sku,
-<<<<<<< HEAD
             ).where(
                 StockTransferRequest.status == "rejected",
                 StockTransferRequest.updated_at >= rejected_cutoff,
             )
-=======
-            ).where(StockTransferRequest.status.in_(["pending", "approved"]))
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         ).all()
     )
 
@@ -139,7 +115,6 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
         consumers: list[dict] = []
 
         for inv, prod, wh, dist in entries:
-<<<<<<< HEAD
             vel = vel_map.get((wh.id, prod.id), 0.0)
             usable_qty = max(0, inv.available_quantity - inv.reserved_quantity)
             policy_days = max(1, dist.reserve_policy_days)
@@ -153,16 +128,6 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
             shortage = max(0, raw_shortage - committed_inbound.get((wh.id, sku), 0))
 
             if excess >= 10 and _is_expiry_eligible_for_transfer(inv, prod, today=today):
-=======
-            vel = max(1.0, vel_map.get((wh.id, prod.id), 5.0))
-            reserve_units = max(inv.min_stock_level, int(round(vel * max(dist.reserve_policy_days, 14))))
-            excess = max(0, inv.available_quantity - reserve_units)
-            # Detect shortage when stock is below 14-day demand or min threshold
-            demand_14d = int(round(vel * 14.0))
-            shortage = max(0, max(demand_14d, inv.min_stock_level * 2) - inv.available_quantity)
-
-            if excess >= 20:
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
                 suppliers.append(
                     {
                         "inv": inv,
@@ -170,19 +135,12 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
                         "wh": wh,
                         "dist": dist,
                         "vel": vel,
-<<<<<<< HEAD
                         "usable_qty": usable_qty,
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
                         "reserve_units": reserve_units,
                         "excess": excess,
                     }
                 )
-<<<<<<< HEAD
             elif shortage >= 10:
-=======
-            elif shortage >= 20:
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
                 consumers.append(
                     {
                         "inv": inv,
@@ -190,10 +148,7 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
                         "wh": wh,
                         "dist": dist,
                         "vel": vel,
-<<<<<<< HEAD
                         "usable_qty": usable_qty,
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
                         "shortage": shortage,
                     }
                 )
@@ -225,7 +180,6 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
             for jdx, c in enumerate(consumers):
                 if s["wh"].id == c["wh"].id:
                     continue
-<<<<<<< HEAD
                 if not s["prod"].is_active or not c["prod"].is_active:
                     continue
                 if tenant_distributor_id is not None and tenant_distributor_id not in {s["dist"].id, c["dist"].id}:
@@ -235,6 +189,7 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
                 if (s["wh"].id, c["wh"].id, sku) in rejected_pairs:
                     continue
                 dist_km = haversine_km(s["wh"].latitude, s["wh"].longitude, c["wh"].latitude, c["wh"].longitude)
+                # Transport cost per unit in paise/INR scaled for integer OR-Tools cost
                 unit_transport_cost = max(2.0, round(3.0 + dist_km * 0.19, 2))
                 cost_basis = float(c["prod"].cost_price or s["prod"].cost_price)
                 cap = min(s["excess"], c["shortage"])
@@ -242,15 +197,6 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
                 if cap * cost_basis - (350.0 + cap * unit_transport_cost) <= 0:
                     continue
                 unit_cost_paise = int(round(unit_transport_cost * 100))
-=======
-                if (s["wh"].id, c["wh"].id, sku) in active_pairs:
-                    continue
-                dist_km = haversine_km(s["wh"].latitude, s["wh"].longitude, c["wh"].latitude, c["wh"].longitude)
-                # Transport cost per unit in paise/INR scaled for integer OR-Tools cost
-                unit_transport_cost = max(2.0, round(3.0 + dist_km * 0.19, 2))
-                unit_cost_paise = int(round(unit_transport_cost * 100))
-                cap = min(s["excess"], c["shortage"])
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
                 arc_id = smcf.add_arc_with_capacity_and_unit_cost(
                     1 + idx, 1 + len(suppliers) + jdx, cap, unit_cost_paise
                 )
@@ -274,23 +220,15 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
                 continue
 
             transport_cost = round(350.0 + qty * unit_transport, 2)
-<<<<<<< HEAD
             unit_cost_basis = float(c["prod"].cost_price or s["prod"].cost_price)
             purchase_avoided = round(qty * unit_cost_basis, 2)
-=======
-            purchase_avoided = round(qty * float(c["prod"].unit_price), 2)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
             net_savings = round(purchase_avoided - transport_cost, 2)
             if net_savings <= 0:
                 continue
 
             src_after = s["inv"].available_quantity - qty
             dst_after = c["inv"].available_quantity + qty
-<<<<<<< HEAD
             src_cover = round(src_after / s["vel"], 1) if s["vel"] > 0.1 else 999.0
-=======
-            src_cover = round(src_after / max(s["vel"], 1.0), 1)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
             eta_hours = round(max(1.0, 0.8 + dist_km / 9.0), 1)
 
             code = f"TR-2026-{uuid.uuid4().hex[:4].upper()}"
@@ -349,15 +287,11 @@ def generate_redistribution_recommendations(db: Session) -> list[StockTransferRe
             )
 
     if created:
-<<<<<<< HEAD
         try:
             db.commit()
         except Exception:
             db.rollback()
             raise
-=======
-        db.commit()
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         for r in created:
             db.refresh(r)
     return created
@@ -376,7 +310,6 @@ def apply_transfer_decision(
     if decision in {"approved", "rejected"}:
         if transfer.status != "pending":
             raise ValueError(f"Cannot {decision} a transfer currently in '{transfer.status}' status.")
-<<<<<<< HEAD
         if decision == "approved":
             src_dist = db.get(Distributor, transfer.source_distributor_id)
             dst_dist = db.get(Distributor, transfer.destination_distributor_id)
@@ -446,67 +379,24 @@ def apply_transfer_decision(
         if src_prod is None or not src_prod.is_active:
             raise ValueError("Source product is missing or archived.")
 
-=======
-        transfer.status = decision
-        approval = TransferApproval(
-            transfer_request_id=transfer.id,
-            actor_user_id=actor_user_id,
-            actor_distributor_id=actor_distributor_id,
-            decision=decision,
-            reason=reason,
-        )
-        db.add(approval)
-        for d_id in {transfer.source_distributor_id, transfer.destination_distributor_id}:
-            create_notification(
-                db,
-                distributor_id=d_id,
-                category="transfer_decision",
-                title=f"Transfer {transfer.transfer_code} {decision}",
-                message=f"{transfer.suggested_quantity} units of {transfer.product_name} {decision}" + (f": {reason}" if reason else "."),
-                severity="success" if decision == "approved" else "warning",
-                related_entity_type="transfer",
-                related_entity_id=transfer.transfer_code,
-            )
-        log_audit(
-            db,
-            action=f"transfer.{decision}",
-            entity_type="stock_transfer_request",
-            entity_id=transfer.transfer_code,
-            distributor_id=actor_distributor_id,
-            user_id=actor_user_id,
-            user_email=actor_user_email,
-            details={"transfer_id": transfer.id, "reason": reason},
-        )
-    elif decision == "completed":
-        if transfer.status != "approved":
-            raise ValueError("Transfer must be approved before marking as completed.")
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         src_inv = db.scalar(
             select(Inventory).where(
                 Inventory.warehouse_id == transfer.source_warehouse_id,
                 Inventory.product_id == transfer.product_id,
             )
         )
-<<<<<<< HEAD
         if src_inv is None or (src_inv.available_quantity - src_inv.reserved_quantity) < transfer.suggested_quantity:
             raise ValueError("Source warehouse no longer has sufficient unreserved stock to complete transfer.")
 
         if not _is_expiry_eligible_for_transfer(src_inv, src_prod):
             raise ValueError("Source stock is expired or too close to expiry to complete transfer.")
 
-=======
-        if src_inv is None or src_inv.available_quantity < transfer.suggested_quantity:
-            raise ValueError("Source warehouse no longer has sufficient available stock to complete transfer.")
-
-        # Locate destination product matching SKU (create if destination distributor didn't have SKU entry yet)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         dst_prod = db.scalar(
             select(Product).where(
                 Product.distributor_id == transfer.destination_distributor_id,
                 Product.sku == transfer.sku,
             )
         )
-<<<<<<< HEAD
         if dst_prod is not None and not dst_prod.is_active:
             raise ValueError("Destination product is archived and cannot receive transferred stock.")
 
@@ -655,117 +545,5 @@ def apply_transfer_decision(
             refresh_inventory_risks(db, distributor_id=d_id)
     else:
         raise ValueError("Unsupported decision type.")
-
-=======
-        src_prod = db.get(Product, transfer.product_id)
-        if dst_prod is None and src_prod is not None:
-            dst_prod = Product(
-                distributor_id=transfer.destination_distributor_id,
-                sku=src_prod.sku,
-                name=src_prod.name,
-                category=src_prod.category,
-                brand=src_prod.brand,
-                unit_price=src_prod.unit_price,
-                cost_price=src_prod.cost_price,
-                expiry_date=src_prod.expiry_date,
-            )
-            db.add(dst_prod)
-            db.flush()
-
-        dst_inv = db.scalar(
-            select(Inventory).where(
-                Inventory.warehouse_id == transfer.destination_warehouse_id,
-                Inventory.product_id == dst_prod.id,
-            )
-        )
-        if dst_inv is None:
-            dst_inv = Inventory(
-                distributor_id=transfer.destination_distributor_id,
-                warehouse_id=transfer.destination_warehouse_id,
-                product_id=dst_prod.id,
-                batch_number=src_inv.batch_number,
-                available_quantity=0,
-                reserved_quantity=0,
-                min_stock_level=src_inv.min_stock_level,
-                max_stock_level=src_inv.max_stock_level,
-                expiry_date=src_inv.expiry_date,
-            )
-            db.add(dst_inv)
-            db.flush()
-
-        qty = transfer.suggested_quantity
-        src_prev = src_inv.available_quantity
-        dst_prev = dst_inv.available_quantity
-        src_inv.available_quantity = src_prev - qty
-        dst_inv.available_quantity = dst_prev + qty
-        transfer.status = "completed"
-
-        db.add(
-            InventoryMovement(
-                distributor_id=transfer.source_distributor_id,
-                inventory_id=src_inv.id,
-                warehouse_id=src_inv.warehouse_id,
-                product_id=src_inv.product_id,
-                movement_type="transfer_out",
-                quantity_delta=-qty,
-                previous_quantity=src_prev,
-                new_quantity=src_inv.available_quantity,
-                reference_type="transfer",
-                reference_id=transfer.transfer_code,
-                notes=f"Completed transfer to warehouse #{transfer.destination_warehouse_id}",
-                created_by_user_id=actor_user_id,
-            )
-        )
-        db.add(
-            InventoryMovement(
-                distributor_id=transfer.destination_distributor_id,
-                inventory_id=dst_inv.id,
-                warehouse_id=dst_inv.warehouse_id,
-                product_id=dst_inv.product_id,
-                movement_type="transfer_in",
-                quantity_delta=qty,
-                previous_quantity=dst_prev,
-                new_quantity=dst_inv.available_quantity,
-                reference_type="transfer",
-                reference_id=transfer.transfer_code,
-                notes=f"Received transfer from warehouse #{transfer.source_warehouse_id}",
-                created_by_user_id=actor_user_id,
-            )
-        )
-        db.add(
-            TransferApproval(
-                transfer_request_id=transfer.id,
-                actor_user_id=actor_user_id,
-                actor_distributor_id=actor_distributor_id,
-                decision="completed",
-                reason=reason or "Transfer dispatched and received.",
-            )
-        )
-        for d_id in {transfer.source_distributor_id, transfer.destination_distributor_id}:
-            create_notification(
-                db,
-                distributor_id=d_id,
-                category="transfer_completed",
-                title=f"Transfer {transfer.transfer_code} completed",
-                message=f"Inventory updated: {qty} units of {transfer.product_name} transferred.",
-                severity="success",
-                related_entity_type="transfer",
-                related_entity_id=transfer.transfer_code,
-            )
-        log_audit(
-            db,
-            action="transfer.complete",
-            entity_type="stock_transfer_request",
-            entity_id=transfer.transfer_code,
-            distributor_id=actor_distributor_id,
-            user_id=actor_user_id,
-            user_email=actor_user_email,
-            details={"qty": qty, "src_after": src_inv.available_quantity, "dst_after": dst_inv.available_quantity},
-        )
-    else:
-        raise ValueError("Unsupported decision type.")
-
-    db.commit()
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     db.refresh(transfer)
     return transfer

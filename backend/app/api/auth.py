@@ -12,10 +12,7 @@ from app.core.security import (
     generate_reset_token,
     hash_password,
     hash_reset_token,
-<<<<<<< HEAD
     password_token_fingerprint,
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     verify_password,
 )
 from app.database.connection import get_db
@@ -30,10 +27,6 @@ from app.schemas.auth import (
 )
 from app.services.audit import log_audit
 
-<<<<<<< HEAD
-
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
@@ -50,7 +43,6 @@ def register(request: Request, payload: RegisterRequest, db: Session = Depends(g
             detail="Self-registration as admin is disabled. Contact system administrator.",
         )
 
-<<<<<<< HEAD
     if payload.role == "warehouse_manager":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
@@ -77,37 +69,6 @@ def register(request: Request, payload: RegisterRequest, db: Session = Depends(g
     db.add(dist)
     db.flush()
     distributor_id = dist.id
-=======
-    distributor_id = payload.distributor_id
-    if payload.role == "distributor":
-        if distributor_id is None:
-            dist_name = payload.distributor_name or f"{payload.full_name} Distributors"
-            code = f"dist-{uuid.uuid4().hex[:6]}"
-            dist = Distributor(
-                code=code,
-                name=dist_name,
-                locality=payload.locality,
-                city=payload.city,
-                contact_email=payload.email.lower(),
-                share_excess_stock=True,
-                reserve_policy_days=7,
-            )
-            db.add(dist)
-            db.flush()
-            distributor_id = dist.id
-        else:
-            dist = db.get(Distributor, distributor_id)
-            if dist is None:
-                raise HTTPException(status_code=404, detail="Specified distributor not found.")
-    elif payload.role == "warehouse_manager":
-        if distributor_id is None:
-            raise HTTPException(
-                status_code=400,
-                detail="Warehouse manager registration requires a distributor_id.",
-            )
-        if db.get(Distributor, distributor_id) is None:
-            raise HTTPException(status_code=404, detail="Specified distributor not found.")
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
     user = User(
         email=payload.email.lower(),
@@ -135,15 +96,11 @@ def register(request: Request, payload: RegisterRequest, db: Session = Depends(g
 
     token = create_access_token(
         user.id,
-<<<<<<< HEAD
         extra_claims={
             "role": user.role,
             "distributor_id": user.distributor_id,
             "pv": password_token_fingerprint(user.hashed_password),
         },
-=======
-        extra_claims={"role": user.role, "distributor_id": user.distributor_id},
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     )
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))
 
@@ -174,15 +131,11 @@ def login(request: Request, payload: LoginRequest, db: Session = Depends(get_db)
 
     token = create_access_token(
         user.id,
-<<<<<<< HEAD
         extra_claims={
             "role": user.role,
             "distributor_id": user.distributor_id,
             "pv": password_token_fingerprint(user.hashed_password),
         },
-=======
-        extra_claims={"role": user.role, "distributor_id": user.distributor_id},
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     )
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))
 
@@ -216,11 +169,7 @@ def forgot_password(request: Request, payload: ForgotPasswordRequest, db: Sessio
     response: dict = {
         "message": "If an account exists for that email, a password reset link/token has been issued."
     }
-<<<<<<< HEAD
     if user is not None and user.is_active:
-=======
-    if user is not None:
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         raw_token, token_hash = generate_reset_token()
         user.reset_token_hash = token_hash
         user.reset_token_expires_at = datetime.now(timezone.utc) + timedelta(
@@ -249,11 +198,8 @@ def reset_password(request: Request, payload: ResetPasswordRequest, db: Session 
     user = db.scalar(select(User).where(User.reset_token_hash == token_hash))
     if user is None or user.reset_token_expires_at is None:
         raise HTTPException(status_code=400, detail="Invalid or expired password reset token.")
-<<<<<<< HEAD
     if not user.is_active:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Account is disabled.")
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
     expires_at = user.reset_token_expires_at
     if expires_at.tzinfo is None:

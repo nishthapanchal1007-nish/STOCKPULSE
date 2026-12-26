@@ -44,7 +44,6 @@ class UserOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
-<<<<<<< HEAD
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
@@ -54,8 +53,6 @@ class UserCreate(BaseModel):
     assigned_warehouse_id: int | None = None
 
 
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 class UserUpdate(BaseModel):
     full_name: str | None = Field(default=None, min_length=2, max_length=150)
     role: UserRole | None = None

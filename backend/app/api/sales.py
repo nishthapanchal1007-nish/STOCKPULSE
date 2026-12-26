@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 from typing import Literal
 
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
@@ -6,13 +5,6 @@ from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user, require_roles, resolve_tenant_distributor_id, resolve_warehouse_scope
-=======
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from app.core.deps import get_current_user, require_roles, resolve_tenant_distributor_id
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from app.database.connection import get_db
 from app.database.models import Sale, SalesUpload, User, Warehouse
 from app.schemas.analytics import SaleOut, SalesUploadOut
@@ -26,15 +18,11 @@ async def upload_sales_file(
     file: UploadFile = File(...),
     deduct_inventory: bool = Query(default=False),
     distributor_id: int | None = Query(default=None),
-<<<<<<< HEAD
     warehouse_id: int | None = Query(default=None),
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     current_user: User = Depends(require_roles("admin", "distributor", "warehouse_manager")),
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
-<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user, warehouse_id)
     restrict_warehouse_id = scoped_warehouse_id if current_user.role == "warehouse_manager" else None
     if warehouse_id is not None:
@@ -45,8 +33,6 @@ async def upload_sales_file(
             raise HTTPException(status_code=403, detail="Cross-tenant access denied for warehouse.")
         if not wh.is_active:
             raise HTTPException(status_code=400, detail=f"Warehouse '{wh.name}' is inactive.")
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if not file.filename:
         raise HTTPException(status_code=400, detail="Uploaded file must have a filename.")
 
@@ -60,11 +46,8 @@ async def upload_sales_file(
             filename=file.filename,
             content=content,
             deduct_inventory=deduct_inventory,
-<<<<<<< HEAD
             restrict_warehouse_id=restrict_warehouse_id,
             default_warehouse_id=warehouse_id,
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -91,7 +74,6 @@ def list_sales_uploads(
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
-<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user)
     stmt = select(SalesUpload).where(SalesUpload.distributor_id == tenant_id)
     if scoped_warehouse_id is not None:
@@ -115,13 +97,6 @@ def list_sales_uploads(
         )
     rows = db.scalars(
         stmt.order_by(SalesUpload.created_at.desc(), SalesUpload.id.desc()).limit(limit)
-=======
-    rows = db.scalars(
-        select(SalesUpload)
-        .where(SalesUpload.distributor_id == tenant_id)
-        .order_by(SalesUpload.created_at.desc(), SalesUpload.id.desc())
-        .limit(limit)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     ).all()
     return [
         SalesUploadOut(
@@ -144,28 +119,21 @@ def list_sales_uploads(
 def list_sales(
     sku: str | None = Query(default=None),
     warehouse_id: int | None = Query(default=None),
-<<<<<<< HEAD
     upload_id: int | None = Query(default=None),
     sort_by: Literal["recent_upload", "sales_date"] = Query(default="recent_upload"),
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     limit: int = Query(default=100, ge=1, le=500),
     distributor_id: int | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
-<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user, warehouse_id)
 
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     stmt = (
         select(Sale, Warehouse.name)
         .join(Warehouse, Sale.warehouse_id == Warehouse.id)
         .where(Sale.distributor_id == tenant_id)
     )
-<<<<<<< HEAD
     if scoped_warehouse_id is not None:
         stmt = stmt.where(Sale.warehouse_id == scoped_warehouse_id)
     if sku:
@@ -179,14 +147,6 @@ def list_sales(
         else (Sale.sales_date.desc(), Sale.id.desc())
     )
     rows = db.execute(stmt.order_by(*order_cols).limit(limit)).all()
-=======
-    if sku:
-        stmt = stmt.where(Sale.sku.ilike(f"%{sku.strip()}%"))
-    if warehouse_id is not None:
-        stmt = stmt.where(Sale.warehouse_id == warehouse_id)
-
-    rows = db.execute(stmt.order_by(Sale.sales_date.desc(), Sale.id.desc()).limit(limit)).all()
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     return [
         SaleOut(
             id=s.id,

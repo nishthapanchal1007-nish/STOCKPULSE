@@ -1,5 +1,4 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-<<<<<<< HEAD
 from sqlalchemy import and_, exists, or_, select
 from sqlalchemy.orm import Session
 
@@ -15,20 +14,11 @@ from app.database.models import (
     StockTransferRequest,
     User,
 )
-=======
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from app.core.deps import get_current_user, resolve_tenant_distributor_id
-from app.database.connection import get_db
-from app.database.models import AuditLog, Notification, User
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 from app.schemas.analytics import AuditLogOut, NotificationOut
 
 router = APIRouter(prefix="/notifications", tags=["Notifications & Activity"])
 
 
-<<<<<<< HEAD
 def _warehouse_entity_refs(
     db: Session,
     *,
@@ -193,8 +183,6 @@ def _audit_scope_clause(
     return or_(*clauses)
 
 
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 @router.get("", response_model=list[NotificationOut])
 def list_notifications(
     unread_only: bool = Query(default=False),
@@ -204,7 +192,6 @@ def list_notifications(
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
-<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user)
     stmt = select(Notification).where(Notification.distributor_id == tenant_id)
     if scoped_warehouse_id is not None:
@@ -216,9 +203,6 @@ def list_notifications(
                 scoped_warehouse_id=scoped_warehouse_id,
             )
         )
-=======
-    stmt = select(Notification).where(Notification.distributor_id == tenant_id)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if unread_only:
         stmt = stmt.where(Notification.is_read.is_(False))
     return db.scalars(stmt.order_by(Notification.created_at.desc(), Notification.id.desc()).limit(limit)).all()
@@ -233,7 +217,6 @@ def mark_notification_read(
     n = db.get(Notification, notification_id)
     if n is None:
         raise HTTPException(status_code=404, detail="Notification not found.")
-<<<<<<< HEAD
     tenant_id = resolve_tenant_distributor_id(current_user, n.distributor_id)
     scoped_warehouse_id = resolve_warehouse_scope(current_user)
     if scoped_warehouse_id is not None:
@@ -253,9 +236,6 @@ def mark_notification_read(
                 status_code=403,
                 detail="Warehouse manager cannot access notifications outside their assigned warehouse.",
             )
-=======
-    resolve_tenant_distributor_id(current_user, n.distributor_id)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     n.is_read = True
     db.commit()
     db.refresh(n)
@@ -269,7 +249,6 @@ def mark_all_notifications_read(
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
-<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user)
     stmt = select(Notification).where(Notification.distributor_id == tenant_id, Notification.is_read.is_(False))
     if scoped_warehouse_id is not None:
@@ -282,11 +261,6 @@ def mark_all_notifications_read(
             )
         )
     items = db.scalars(stmt).all()
-=======
-    items = db.scalars(
-        select(Notification).where(Notification.distributor_id == tenant_id, Notification.is_read.is_(False))
-    ).all()
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     for item in items:
         item.is_read = True
     db.commit()
@@ -301,7 +275,6 @@ def list_activity_logs(
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
-<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user)
     stmt = select(AuditLog).where(AuditLog.distributor_id == tenant_id)
     if scoped_warehouse_id is not None:
@@ -315,11 +288,4 @@ def list_activity_logs(
         )
     return db.scalars(
         stmt.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).limit(limit)
-=======
-    return db.scalars(
-        select(AuditLog)
-        .where(AuditLog.distributor_id == tenant_id)
-        .order_by(AuditLog.created_at.desc(), AuditLog.id.desc())
-        .limit(limit)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     ).all()

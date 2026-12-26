@@ -9,10 +9,7 @@ from app.core.deps import (
     get_current_user,
     require_roles,
     resolve_tenant_distributor_id,
-<<<<<<< HEAD
     resolve_warehouse_scope,
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 )
 from app.database.connection import get_db
 from app.database.models import Inventory, InventoryMovement, Product, Sale, User, Warehouse
@@ -22,19 +19,14 @@ from app.schemas.inventory import (
     InventoryMovementOut,
     InventoryOut,
 )
-<<<<<<< HEAD
 from app.ml.forecasting import invalidate_forecasts
 from app.ml.risk_detector import refresh_inventory_risks
 from app.services.audit import create_notification, log_audit
 from app.services.inventory_health import classify_inventory_status, load_30d_sales_velocity
-=======
-from app.services.audit import create_notification, log_audit
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 router = APIRouter(prefix="/inventory", tags=["Inventory"])
 
 
-<<<<<<< HEAD
 def _serialize_inventory(
     db: Session,
     inv: Inventory,
@@ -54,49 +46,6 @@ def _serialize_inventory(
         ) or 0
         avg_daily = float(sold_30) / 30.0
     st, cover, action = classify_inventory_status(inv, prod, daily_velocity=avg_daily)
-=======
-def _compute_status_and_action(
-    inv: Inventory,
-    prod: Product,
-    avg_daily_sales: float,
-) -> tuple[str, int, str]:
-    today = date.today()
-    exp = inv.expiry_date or prod.expiry_date
-    cover_days = int(round(inv.available_quantity / avg_daily_sales)) if avg_daily_sales > 0.1 else (45 if inv.available_quantity > 0 else 0)
-
-    if exp is not None and (exp - today).days <= 45 and inv.available_quantity > 0:
-        return (
-            "expiry",
-            cover_days,
-            "Prioritise FEFO dispatch or propose transfer to faster-moving cluster",
-        )
-    if inv.available_quantity <= inv.min_stock_level:
-        return (
-            "stockout",
-            cover_days,
-            "Request network transfer before raising a fresh purchase order",
-        )
-    if inv.available_quantity > inv.max_stock_level or cover_days > 30:
-        return (
-            "excess",
-            cover_days,
-            "Offer surplus to nearby participating distributors; pause next PO",
-        )
-    return ("healthy", cover_days, "Maintain current reorder cycle — cover within target band")
-
-
-def _serialize_inventory(db: Session, inv: Inventory, prod: Product, wh: Warehouse) -> InventoryOut:
-    cutoff = date.today() - timedelta(days=30)
-    sold_30 = db.scalar(
-        select(func.coalesce(func.sum(Sale.quantity_sold), 0)).where(
-            Sale.warehouse_id == wh.id,
-            Sale.product_id == prod.id,
-            Sale.sales_date >= cutoff,
-        )
-    ) or 0
-    avg_daily = float(sold_30) / 30.0
-    st, cover, action = _compute_status_and_action(inv, prod, avg_daily)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     return InventoryOut(
         id=inv.id,
         distributor_id=inv.distributor_id,
@@ -135,10 +84,7 @@ def list_inventory(
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
-<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user, warehouse_id)
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     stmt = (
         select(Inventory, Product, Warehouse)
         .join(Product, Inventory.product_id == Product.id)
@@ -149,13 +95,8 @@ def list_inventory(
             Warehouse.is_active.is_(True),
         )
     )
-<<<<<<< HEAD
     if scoped_warehouse_id is not None:
         stmt = stmt.where(Inventory.warehouse_id == scoped_warehouse_id)
-=======
-    if warehouse_id is not None:
-        stmt = stmt.where(Inventory.warehouse_id == warehouse_id)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if category and category.lower() != "all":
         stmt = stmt.where(Product.category.ilike(category))
     if locality and locality.lower() != "all":
@@ -165,7 +106,6 @@ def list_inventory(
         stmt = stmt.where(or_(Product.name.ilike(q), Product.sku.ilike(q), Inventory.rack_code.ilike(q)))
 
     rows = db.execute(stmt.order_by(Inventory.id.asc())).all()
-<<<<<<< HEAD
     vel_map, _ = load_30d_sales_velocity(
         db,
         distributor_id=tenant_id,
@@ -181,9 +121,6 @@ def list_inventory(
         )
         for inv, prod, wh in rows
     ]
-=======
-    return [_serialize_inventory(db, inv, prod, wh) for inv, prod, wh in rows]
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 
 @router.post("", response_model=InventoryOut, status_code=status.HTTP_201_CREATED)
@@ -194,7 +131,6 @@ def upsert_inventory_item(
 ):
     wh = db.get(Warehouse, payload.warehouse_id)
     prod = db.get(Product, payload.product_id)
-<<<<<<< HEAD
     if wh is None:
         raise HTTPException(status_code=404, detail="Warehouse not found.")
     tenant_id = resolve_tenant_distributor_id(current_user, wh.distributor_id)
@@ -202,20 +138,12 @@ def upsert_inventory_item(
         raise HTTPException(status_code=400, detail="Warehouse is inactive; cannot add inventory.")
     if prod is None or not prod.is_active:
         raise HTTPException(status_code=404, detail="Product not found.")
-=======
-    if wh is None or not wh.is_active:
-        raise HTTPException(status_code=404, detail="Warehouse not found.")
-    if prod is None or not prod.is_active:
-        raise HTTPException(status_code=404, detail="Product not found.")
-    tenant_id = resolve_tenant_distributor_id(current_user, wh.distributor_id)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if prod.distributor_id != tenant_id:
         raise HTTPException(status_code=403, detail="Product does not belong to this distributor.")
     enforce_warehouse_scope(current_user, wh.id)
 
     if payload.reserved_quantity > payload.available_quantity:
         raise HTTPException(status_code=400, detail="Reserved quantity cannot exceed available quantity.")
-<<<<<<< HEAD
     if payload.min_stock_level > payload.max_stock_level:
         raise HTTPException(status_code=400, detail="min_stock_level must be less than or equal to max_stock_level.")
 
@@ -230,8 +158,6 @@ def upsert_inventory_item(
                 f"(current {int(current_wh_units)}, adding {payload.available_quantity})."
             ),
         )
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
     existing = db.scalar(
         select(Inventory).where(
@@ -282,13 +208,9 @@ def upsert_inventory_item(
         user_email=current_user.email,
         details={"sku": prod.sku, "warehouse": wh.name, "qty": payload.available_quantity},
     )
-<<<<<<< HEAD
     invalidate_forecasts(db, distributor_id=tenant_id, affected_pairs={(wh.id, prod.id)})
     db.commit()
     refresh_inventory_risks(db, distributor_id=tenant_id, notify=False)
-=======
-    db.commit()
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     db.refresh(inv)
     return _serialize_inventory(db, inv, prod, wh)
 
@@ -331,7 +253,6 @@ def adjust_inventory_stock(
     if new_qty < inv.reserved_quantity:
         raise HTTPException(status_code=400, detail="Available quantity cannot be reduced below reserved quantity.")
 
-<<<<<<< HEAD
     next_min = payload.min_stock_level if payload.min_stock_level is not None else inv.min_stock_level
     next_max = payload.max_stock_level if payload.max_stock_level is not None else inv.max_stock_level
     if next_min > next_max:
@@ -365,20 +286,6 @@ def adjust_inventory_stock(
     inv.max_stock_level = next_max
     if payload.share_for_transfer is not None:
         inv.share_for_transfer = payload.share_for_transfer
-
-=======
-    inv.available_quantity = new_qty
-    if payload.min_stock_level is not None:
-        inv.min_stock_level = payload.min_stock_level
-    if payload.max_stock_level is not None:
-        inv.max_stock_level = payload.max_stock_level
-    if payload.share_for_transfer is not None:
-        inv.share_for_transfer = payload.share_for_transfer
-
-    wh = db.get(Warehouse, inv.warehouse_id)
-    prod = db.get(Product, inv.product_id)
-
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     db.add(
         InventoryMovement(
             distributor_id=tenant_id,
@@ -428,7 +335,6 @@ def adjust_inventory_stock(
         user_email=current_user.email,
         details={"prev": prev_qty, "new": new_qty, "delta": delta},
     )
-<<<<<<< HEAD
     if delta != 0:
         invalidate_forecasts(
             db,
@@ -437,9 +343,6 @@ def adjust_inventory_stock(
         )
     db.commit()
     refresh_inventory_risks(db, distributor_id=tenant_id, notify=False)
-=======
-    db.commit()
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     db.refresh(inv)
     return _serialize_inventory(db, inv, prod, wh)
 
@@ -454,16 +357,10 @@ def list_inventory_movements(
     db: Session = Depends(get_db),
 ):
     tenant_id = resolve_tenant_distributor_id(current_user, distributor_id)
-<<<<<<< HEAD
     scoped_warehouse_id = resolve_warehouse_scope(current_user, warehouse_id)
     stmt = select(InventoryMovement).where(InventoryMovement.distributor_id == tenant_id)
     if scoped_warehouse_id is not None:
         stmt = stmt.where(InventoryMovement.warehouse_id == scoped_warehouse_id)
-=======
-    stmt = select(InventoryMovement).where(InventoryMovement.distributor_id == tenant_id)
-    if warehouse_id is not None:
-        stmt = stmt.where(InventoryMovement.warehouse_id == warehouse_id)
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     if product_id is not None:
         stmt = stmt.where(InventoryMovement.product_id == product_id)
     return db.scalars(stmt.order_by(InventoryMovement.created_at.desc(), InventoryMovement.id.desc()).limit(limit)).all()

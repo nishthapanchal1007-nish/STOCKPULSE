@@ -1,16 +1,10 @@
 from functools import lru_cache
 from pathlib import Path
-<<<<<<< HEAD
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 DEFAULT_DEV_JWT_SECRET = "stockpulse-dev-secret-change-in-production-min-32-chars"
 _DEV_ENVS = {"development", "dev", "local"}
-
-=======
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -24,11 +18,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_PREFIX: str = "/api"
 
-<<<<<<< HEAD
     JWT_SECRET_KEY: str = DEFAULT_DEV_JWT_SECRET
-=======
-    JWT_SECRET_KEY: str = "stockpulse-dev-secret-change-in-production-min-32-chars"
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
     PASSWORD_RESET_EXPIRE_MINUTES: int = 30
@@ -45,7 +35,6 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     EMAIL_FROM: str = "noreply@stockpulse.local"
 
-<<<<<<< HEAD
     @model_validator(mode="after")
     def validate_production_security(self) -> "Settings":
         env = self.APP_ENV.strip().lower()
@@ -65,9 +54,6 @@ class Settings(BaseSettings):
                     "JWT_SECRET_KEY must be a strong, non-default secret (at least 32 characters with sufficient entropy) outside development."
                 )
         return self
-
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]

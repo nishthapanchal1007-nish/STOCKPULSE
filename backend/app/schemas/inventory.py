@@ -1,11 +1,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-<<<<<<< HEAD
 from pydantic import BaseModel, Field, model_validator
-=======
-from pydantic import BaseModel, Field
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 
 class ProductCreate(BaseModel):
@@ -58,15 +54,11 @@ class InventoryCreate(BaseModel):
     expiry_date: date | None = None
     share_for_transfer: bool = True
 
-<<<<<<< HEAD
     @model_validator(mode="after")
     def validate_stock_bounds(self) -> "InventoryCreate":
         if self.min_stock_level > self.max_stock_level:
             raise ValueError("min_stock_level must be less than or equal to max_stock_level.")
         return self
-
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 class InventoryAdjustRequest(BaseModel):
     movement_type: Literal["inbound", "outbound", "adjustment", "set"] = "adjustment"
@@ -76,7 +68,6 @@ class InventoryAdjustRequest(BaseModel):
     max_stock_level: int | None = Field(default=None, ge=1)
     share_for_transfer: bool | None = None
 
-<<<<<<< HEAD
     @model_validator(mode="after")
     def validate_stock_bounds(self) -> "InventoryAdjustRequest":
         if (
@@ -86,9 +77,6 @@ class InventoryAdjustRequest(BaseModel):
         ):
             raise ValueError("min_stock_level must be less than or equal to max_stock_level.")
         return self
-
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 class InventoryOut(BaseModel):
     id: int

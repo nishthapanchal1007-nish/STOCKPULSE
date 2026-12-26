@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -9,21 +8,10 @@ from app.database.connection import get_db
 from app.database.models import Distributor, User, Warehouse
 from app.schemas.auth import UserCreate, UserOut, UserUpdate
 from app.services.audit import log_audit
-=======
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
-from sqlalchemy.orm import Session
-
-from app.core.deps import get_current_user, require_roles
-from app.database.connection import get_db
-from app.database.models import User
-from app.schemas.auth import UserOut, UserUpdate
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
 
-<<<<<<< HEAD
 def _validate_warehouse_assignment(
     db: Session,
     *,
@@ -40,8 +28,6 @@ def _validate_warehouse_assignment(
     return wh
 
 
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 @router.get("", response_model=list[UserOut])
 def list_users(
     current_user: User = Depends(require_roles("admin", "distributor")),
@@ -53,7 +39,6 @@ def list_users(
     return db.scalars(stmt).all()
 
 
-<<<<<<< HEAD
 @router.post("", response_model=UserOut, status_code=status.HTTP_201_CREATED)
 def create_user(
     payload: UserCreate,
@@ -143,8 +128,6 @@ def create_user(
     return user
 
 
-=======
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
 @router.get("/{user_id}", response_model=UserOut)
 def get_user(
     user_id: int,
@@ -170,7 +153,6 @@ def update_user(
     user = db.get(User, user_id)
     if user is None:
         raise HTTPException(status_code=404, detail="User not found.")
-<<<<<<< HEAD
     if current_user.role != "admin":
         if user.distributor_id != current_user.distributor_id or user.role == "admin":
             raise HTTPException(status_code=403, detail="Cross-tenant access denied.")
@@ -240,20 +222,5 @@ def update_user(
     except Exception:
         db.rollback()
         raise
-=======
-    if current_user.role != "admin" and user.distributor_id != current_user.distributor_id:
-        raise HTTPException(status_code=403, detail="Cross-tenant access denied.")
-
-    if payload.full_name is not None:
-        user.full_name = payload.full_name.strip()
-    if payload.assigned_warehouse_id is not None:
-        user.assigned_warehouse_id = payload.assigned_warehouse_id
-    if payload.is_active is not None and current_user.role == "admin":
-        user.is_active = payload.is_active
-    if payload.role is not None and current_user.role == "admin":
-        user.role = payload.role
-
-    db.commit()
->>>>>>> fb2013280605010b786eeea5dc4a8fc9599f4477
     db.refresh(user)
     return user
